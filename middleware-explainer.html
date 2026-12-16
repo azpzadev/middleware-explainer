@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Middleware ခြံတံခါး</title>
+<meta name="claude:search" content="A Burmese-language explainer of Laravel middleware for junior developers, using an isometric navy-and-green illustration of a walled house with a smart gate, CCTV cameras and callouts as the analogy. Visitors walk up to the gate in an animated scene: without a key they get 401, too many requests get 429 from the rate limiter, the rest reach the controller. Includes a mapping table, request lifecycle steps and copyable Laravel code for auth, throttle and a custom middleware.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&family=Noto+Sans+Myanmar:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f9fd,#0b1326);--ink:light-dark(#10203f,#e6edf8);--mute:light-dark(#4a5873,#a3b2cc);
+--top:light-dark(#2f56aa,#3a64c0);--lf:light-dark(#1f3f86,#29498f);--rf:light-dark(#163170,#1c3673);--edge:light-dark(#0e2456,#08152f);
+--yard:light-dark(#ffffff,#14213f);--drive:light-dark(#e4eaf6,#22325a);--win:light-dark(#dbe7ff,#ffd76a);--pool:light-dark(#8fd0ff,#2f7fd0);
+--grn:light-dark(#13a463,#35d389);--glow:light-dark(#8db0f0,#3e6fd6);--cline:light-dark(#1f3f86,#7f9ee0);
+--line:light-dark(#d6dded,#26355a);--panel:light-dark(#eef2fa,#121d38);--code:light-dark(#0e1a33,#070e1f);
+--ok:light-dark(#13874f,#35d389);--no:light-dark(#d1332b,#ff6b5e);--warn:light-dark(#c77700,#ffb02e);
+--acc:light-dark(#13a463,#35d389)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.75 "Figtree","Noto Sans Myanmar",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Figtree","Noto Sans Myanmar",sans-serif;line-height:1.35;margin:0 0 .5em}
+h1{font-size:clamp(28px,4.4vw,46px);font-weight:800;line-height:1.3}
+h2{font-size:clamp(24px,3vw,34px);font-weight:800}
+h3{font-size:19px;font-weight:700}
+p{margin:0 0 1em;max-width:70ch}
+.mute{color:var(--mute)}
+.hero{background:var(--bg)}
+.hgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:start;margin-top:18px}
+@media(max-width:900px){.hgrid{grid-template-columns:minmax(0,1fr)}}
+.lead{font-size:18px}
+figure{margin:0}
+.scene{width:100%;height:auto;display:block;max-width:1100px;margin:0 auto}
+figcaption{font-size:14px;color:var(--mute);margin-top:8px}
+.ctrl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}
+button{font:600 16px/1.4 "Figtree","Noto Sans Myanmar",sans-serif;min-height:44px;padding:10px 16px;border-radius:10px;border:2px solid transparent;cursor:pointer;text-align:start;color:#fff}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#bUser{background:#1f8a3b}#bOwner{background:#d1332b}#bBot{background:#1f3f86}
+#bReset{background:transparent;color:var(--ink);border-color:var(--line);text-align:center}
+button small{display:block;font-weight:400;opacity:.85;font-size:14px}
+.log{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto;border-top:1px solid var(--line)}
+.log li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.55}
+.log b{font:600 14px "JetBrains Mono",monospace;padding:3px 0;border-radius:6px;text-align:center;color:#fff;height:fit-content}
+.c200{background:var(--ok)}.c401{background:var(--no)}.c429{background:var(--warn)}
+.rule{background:#16306c;color:#fff}
+.rule .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:24px;align-items:center}
+@media(max-width:800px){.rule .wrap{grid-template-columns:minmax(0,1fr)}}
+.rule p{margin:0;font-size:18px}
+.rule h2{margin:0;color:#fff}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{text-align:start;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mute);font-weight:600}
+td:first-child{font-weight:700}
+td code,p code,li code{font:14px "JetBrains Mono",monospace;background:var(--panel);padding:1px 6px;border-radius:5px}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:20px 0 10px;counter-reset:s}
+.flow div{background:var(--panel);border-radius:12px;padding:14px;position:relative}
+.flow div strong{display:block;font-size:16px}
+.flow div span{font-size:14px;color:var(--mute);line-height:1.55;display:block;margin-top:4px}
+.flow .mw{background:light-dark(#e1e9fa,#1a2a4d)}
+.flow .ctl{background:light-dark(#d9f2e5,#123a28)}
+@media(max-width:800px){.flow{grid-template-columns:minmax(0,1fr)}}
+.back{font-size:15px;color:var(--mute)}
+.alt{background:var(--panel)}
+.codes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+.card{background:var(--bg);border-radius:14px;padding:18px;border:1px solid var(--line)}
+.card h3{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.copy{background:var(--ink);color:var(--bg);font-size:14px;min-height:36px;padding:6px 12px;text-align:center}
+pre{overflow-x:auto;background:var(--code);color:#dce8f0;border-radius:10px;padding:14px;margin:8px 0 0;font:13.5px/1.6 "JetBrains Mono",monospace}
+.cm{color:#8fb3c7}.kw{color:#ff9e7a}.st{color:#a7e08a}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px;margin-top:16px}
+.big div{border-top:4px solid var(--c);padding-top:10px}
+.big b{font:800 40px/1 "Figtree",sans-serif;color:var(--c);display:block;margin-bottom:6px}
+.big span{font-size:15px}
+ol.tips{padding-inline-start:1.3em;margin:0;display:grid;gap:12px;max-width:80ch}
+ol.tips li::marker{font-weight:800;color:var(--acc)}
+.nav{display:flex;gap:16px;overflow-x:auto;font-size:15px;padding-top:10px}
+.nav a{flex:none;color:var(--ink);text-decoration:underline;text-decoration-color:var(--acc);text-underline-offset:4px}
+footer{font-size:14px;color:var(--mute)}
+/* scene */
+.walker{transition:opacity .4s}
+.leaf{transition:opacity .3s}
+.leaf.open{opacity:.12}
+.led{animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.25}}
+.badge{opacity:0;transition:opacity .2s}
+.walker.show .badge{opacity:1}
+.meter{font:600 14px "JetBrains Mono",monospace;color:var(--mute);margin:6px 0 0}
+@media(max-width:640px){.scene .ct{display:none}}
+@media(prefers-reduced-motion:reduce){.led{animation:none}}
+</style>
+</head>
+<body>
+
+<section class="band hero">
+ <div class="wrap">
+  <h1>Middleware ဆိုတာ ခြံစည်းရိုးနဲ့ ခြံတံခါးပဲ</h1>
+  <p class="lead">Request တိုင်းဟာ အိမ်ထဲ (Controller) မရောက်ခင် ခြံတံခါးကို ဖြတ်ရတယ်။ Key မပါရင် တံခါးမှာတင် ရပ်၊ ခဏခဏ လာနေရင် CCTV က ဆက်မဝင်ခိုင်းဘူး။</p>
+  <figure>
+   <svg class="scene" id="scene" viewBox="0 0 1000 600" role="img" aria-label="ခြံစည်းရိုးကာထားတဲ့ အိမ်။ Request က ခြံတံခါး (auth middleware) နဲ့ CCTV (throttle middleware) ကို ဖြတ်ပြီးမှ အိမ်ထဲ (controller) ရောက်တယ်">
+    <defs>
+     <radialGradient id="gl"><stop offset="0" stop-color="var(--glow)" stop-opacity=".55"/><stop offset="1" stop-color="var(--glow)" stop-opacity="0"/></radialGradient>
+     <radialGradient id="gg"><stop offset="0" stop-color="var(--grn)" stop-opacity=".7"/><stop offset="1" stop-color="var(--grn)" stop-opacity="0"/></radialGradient>
+    </defs>
+    <g id="world"></g>
+    <g id="callouts"></g>
+    <g id="walkers"></g>
+   </svg>
+   <figcaption>ခလုတ်တွေကို နှိပ်ကြည့်ပါ။ Demo မှာ limit ကို key တစ်ခုလျှင် <b>10 စက္ကန့်အတွင်း 5 ကြိမ်</b> ထားထားတယ် (production မှာ ပုံမှန် မိနစ်တိုင်း 60 စသဖြင့်)။</figcaption>
+   <p class="meter" id="meter"></p>
+  </figure>
+  <div class="hgrid">
+   <div class="ctrl">
+    <button id="bUser" type="button">Key ပါတဲ့ user ဝင်မယ်<small>Authorization: Bearer token ပါတယ်</small></button>
+    <button id="bOwner" type="button">"ခြံပိုင်ရှင်ပါ" ဆိုပြီး key မပါဘဲ ဝင်မယ်<small>စကားပဲပါတယ်၊ token မပါ</small></button>
+    <button id="bBot" type="button">Bot က တစ်ခါတည်း 10 ကြိမ် ခေါ်မယ်<small>Endpoint နဲ့ key ကို ခိုးသိထားတယ်</small></button>
+    <button id="bReset" type="button">Reset</button>
+   </div>
+   <ul class="log" id="log" aria-live="polite"></ul>
+  </div>
+  <nav class="nav" aria-label="Sections"><a href="#map">အပြင်လောက ↔ Laravel</a><a href="#flow">Request ဖြတ်တဲ့ အစဉ်</a><a href="#code">Laravel code</a><a href="#status">Status code</a><a href="#tips">သတိထားရမယ့်အချက်</a></nav>
+ </div>
+</section>
+
+<section class="band rule">
+ <div class="wrap">
+  <h2>Middleware က လူမဟုတ်ဘူး၊ Rule ပဲ</h2>
+  <p>အစောင့်လူဆိုရင် "ငါ ပိုင်ရှင်ပါ" ဆိုတာကို မျက်နှာနဲ့ ယုံချင်ယုံမယ်။ Middleware ကတော့ code ထဲမှာ ရေးထားတဲ့ rule ကိုပဲ လိုက်တယ်။ <b>ဘယ်သူ ဘာပြောပြော key မမှန်ရင် 401</b>၊ limit ကျော်ရင် 429။ Controller ကို လုံးဝ မရောက်ဘူး။</p>
+ </div>
+</section>
+
+<section class="band" id="map">
+ <div class="wrap">
+  <h2>အိမ်ပုံထဲက အရာတိုင်းက Laravel မှာ ဘာလဲ</h2>
+  <div class="scroll">
+  <table class="stack">
+   <thead><tr><th>အပြင်လောက</th><th>Laravel</th><th>ဘာလုပ်လဲ</th></tr></thead>
+   <tbody id="mapRows"></tbody>
+  </table>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="flow">
+ <div class="wrap">
+  <h2>Request က အလွှာတစ်ခုချင်း ဖြတ်ဝင်ပြီး ပြန်ထွက်တယ်</h2>
+  <p>Middleware တွေကို route မှာ ရေးတဲ့ အစဉ်အတိုင်း ဖြတ်တယ်။ တစ်ခုခုက ပိတ်လိုက်ရင် နောက်ကအလွှာတွေနဲ့ Controller ကို မရောက်တော့ဘူး။</p>
+  <div class="flow" id="flowRows"></div>
+  <p class="back">Response ပြန်ထွက်တဲ့အခါ middleware တွေကို ပြောင်းပြန်အစဉ်နဲ့ ပြန်ဖြတ်တယ်။ ဒါကြောင့် <code>$next($request)</code> ရဲ့ နောက်မှာ response header ထည့်တာ၊ log ရေးတာ လုပ်လို့ရတယ် (ကြက်သွန်နီ အလွှာလို)။</p>
+ </div>
+</section>
+
+<section class="band" id="code">
+ <div class="wrap">
+  <h2>Laravel မှာ ဒီလိုရေးတယ်</h2>
+  <p class="mute">Laravel 11 / 12 ပုံစံ။ Laravel 10 နဲ့အောက်မှာ alias ကို <code>app/Http/Kernel.php</code> ရဲ့ <code>$middlewareAliases</code> ထဲမှာ ထည့်တယ်။</p>
+  <div class="codes" id="codes"></div>
+ </div>
+</section>
+
+<section class="band alt" id="status">
+ <div class="wrap">
+  <h2>ပိတ်ခံရရင် ပြန်ရမယ့် status code</h2>
+  <div class="big">
+   <div style="--c:var(--no)"><b>401</b><span><b style="font-size:16px;display:inline;color:inherit">Unauthorized</b> — key / token မပါ ဒါမှမဟုတ် မှားတယ်။ "မင်း ဘယ်သူလဲ မသိဘူး"</span></div>
+   <div style="--c:var(--acc)"><b>403</b><span><b style="font-size:16px;display:inline;color:inherit">Forbidden</b> — key မှန်တယ်၊ ဒါပေမဲ့ ဒီအခန်းဝင်ခွင့် မရှိ (ဧည့်သည်က အိပ်ခန်းထဲ မဝင်ရ)။ <code>can:</code> middleware / Policy</span></div>
+   <div style="--c:var(--warn)"><b>429</b><span><b style="font-size:16px;display:inline;color:inherit">Too Many Requests</b> — limit ကျော်ပြီ။ Header မှာ <code>Retry-After</code>, <code>X-RateLimit-Remaining</code> ပါလာတယ်</span></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="tips">
+ <div class="wrap">
+  <h2>Intern တွေ မကြာခဏ မှားတတ်တာ</h2>
+  <ol class="tips">
+   <li><b>Controller method တိုင်းမှာ auth စစ်ကုဒ် ထပ်ခါထပ်ခါ ရေးတာ။</b> ခြံတံခါးတစ်ခုတည်းမှာ စစ်ရမှာကို အခန်းတိုင်းမှာ အစောင့်ထားသလိုပဲ။ Route group ပေါ်မှာ middleware တစ်ခါပဲ တင်ပါ။</li>
+   <li><b><code>return $next($request);</code> မေ့တာ။</b> တံခါးဖွင့်ပေးဖို့ မေ့သလိုပဲ — Controller ကို ဘယ်တော့မှ မရောက်ဘူး။</li>
+   <li><b>Request ထဲက <code>role</code>, <code>is_admin</code> ကို ယုံတာ။</b> "ပိုင်ရှင်ပါ" ဆိုတဲ့ စကားနဲ့ အတူတူပဲ။ User ကို token ကနေ ရှာပြီး database ထဲက role ကိုပဲ ယုံပါ။</li>
+   <li><b>Rate limit ကို IP နဲ့ပဲ ရေတွက်ပြီး Nginx / load balancer နောက်မှာ ထားတာ။</b> TrustProxies မသတ်မှတ်ရင် user အားလုံးဟာ proxy IP တစ်ခုတည်း ဖြစ်နေပြီး လူတိုင်း အတူတူ 429 ခံရမယ်။ Login ဝင်ထားရင် <code>user()->id</code> နဲ့ ရေတွက်ပါ။</li>
+   <li><b>Login / OTP endpoint မှာ limit မထားတာ။</b> Bot က password ကို ခန့်မှန်းပြီး အကြိမ်ကြိမ် ခေါ်လို့ရနေမယ်။ ဒီလို endpoint တွေမှာ limit ကို ပိုတင်းပါ (ဥပမာ မိနစ်တိုင်း 5 ကြိမ်)။</li>
+  </ol>
+ </div>
+</section>
+
+<footer class="band alt"><div class="wrap">Demo ထဲက user, bot, key တွေက နမူနာပဲ။ Browser ထဲမှာပဲ တွက်တာ၊ server ကို ဘာမှ မပို့ဘူး။</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+
+// mapping table
+const map=[
+ ['အိမ်ထဲ','Controller / route action','Data ဖတ်တာ ရေးတာ၊ business logic အစစ်'],
+ ['ခြံစည်းရိုး','Middleware stack','Request တိုင်း မဖြစ်မနေ ဖြတ်ရတဲ့ အလွှာ — ကျော်ဝင်လို့ မရ'],
+ ['ခြံတံခါးသော့ (key)','Bearer token · auth:sanctum','ဘယ်သူလဲ အတည်ပြုတယ်။ မပါ / မှားရင် 401'],
+ ['CCTV + အစောင့်','throttle middleware · RateLimiter','Key တစ်ခု / user တစ်ယောက် မိနစ်တိုင်း ဘယ်နှကြိမ် ခေါ်ခွင့်ရှိလဲ ရေတွက်တယ်။ ကျော်ရင် 429'],
+ ['"ငါ ပိုင်ရှင်ပါ" ဆိုတဲ့ စကား','Request body / header ထဲ ကိုယ်တိုင်ရေးထည့်တဲ့ role','Middleware က မယုံ — token ကနေ ရှာတွေ့တဲ့ user ကိုပဲ ယုံတယ်'],
+ ['အခန်းတစ်ခန်းချင်းရဲ့ သော့','can: middleware · Policy','ဝင်လာပြီးသား လူက ဒီအခန်း ဝင်ခွင့်ရှိလား။ မရှိရင် 403']
+];
+$('mapRows').innerHTML=map.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+
+// flow
+const flow=[
+ ['','Request','GET /api/orders + token'],
+ ['mw','Global middleware','TrimStrings, CORS စသဖြင့် request တိုင်းအတွက်'],
+ ['mw','auth:sanctum','Token မှန်လား → မမှန် 401'],
+ ['mw','throttle:orders','Limit ကျန်သေးလား → ကုန် 429'],
+ ['ctl','OrderController','ဒီရောက်မှ အလုပ်လုပ် → 200']
+];
+$('flowRows').innerHTML=flow.map(f=>`<div class="${f[0]}"><strong>${f[1]}</strong><span>${f[2]}</span></div>`).join('');
+
+// code samples
+const codes=[
+ ['routes/api.php — ခြံစည်းရိုး ကာမယ်',
+`<span class="kw">use</span> App\\Http\\Controllers\\OrderController;
+
+Route::middleware([<span class="st">'auth:sanctum'</span>, <span class="st">'throttle:orders'</span>])
+    ->group(<span class="kw">function</span> () {
+        Route::get(<span class="st">'/orders'</span>, [OrderController::<span class="kw">class</span>, <span class="st">'index'</span>]);
+        Route::post(<span class="st">'/orders'</span>, [OrderController::<span class="kw">class</span>, <span class="st">'store'</span>]);
+    });
+
+<span class="cm">// အမြန်ရေးချင်ရင်: 1 မိနစ်မှာ 60 ကြိမ်</span>
+Route::get(<span class="st">'/ping'</span>, PingController::<span class="kw">class</span>)
+    ->middleware(<span class="st">'throttle:60,1'</span>);`],
+ ['AppServiceProvider — CCTV rule သတ်မှတ်မယ်',
+`<span class="kw">use</span> Illuminate\\Cache\\RateLimiting\\Limit;
+<span class="kw">use</span> Illuminate\\Http\\Request;
+<span class="kw">use</span> Illuminate\\Support\\Facades\\RateLimiter;
+
+<span class="kw">public function</span> boot(): void
+{
+    RateLimiter::for(<span class="st">'orders'</span>, <span class="kw">function</span> (Request $request) {
+        <span class="cm">// user တစ်ယောက်ချင်း ရေတွက်၊ login မဝင်ရင် IP နဲ့</span>
+        <span class="kw">return</span> Limit::perMinute(<span class="st">60</span>)
+            ->by($request->user()?->id ?: $request->ip());
+    });
+
+    RateLimiter::for(<span class="st">'login'</span>, <span class="kw">fn</span> (Request $request) =>
+        Limit::perMinute(<span class="st">5</span>)->by($request->ip())
+    );
+}`],
+ ['app/Http/Middleware/EnsureApiKey.php — ကိုယ်ပိုင် တံခါး',
+`<span class="cm">// php artisan make:middleware EnsureApiKey</span>
+<span class="kw">class</span> EnsureApiKey
+{
+    <span class="kw">public function</span> handle(Request $request, Closure $next): Response
+    {
+        $key = (string) $request->header(<span class="st">'X-Api-Key'</span>);
+        $real = (string) config(<span class="st">'services.partner.key'</span>);
+
+        <span class="kw">if</span> ($real === <span class="st">''</span> || ! hash_equals($real, $key)) {
+            <span class="kw">return</span> response()->json(
+                [<span class="st">'message'</span> => <span class="st">'Invalid API key'</span>], <span class="st">401</span>
+            );                        <span class="cm">// တံခါးမှာတင် ပြန်လွှတ်</span>
+        }
+
+        $response = $next($request);   <span class="cm">// အိမ်ထဲ ဝင်ခွင့်ပေး</span>
+
+        $response->headers->set(<span class="st">'X-Gate'</span>, <span class="st">'passed'</span>); <span class="cm">// ပြန်ထွက်ချိန်</span>
+        <span class="kw">return</span> $response;
+    }
+}`],
+ ['bootstrap/app.php — နာမည်ပေး register လုပ်မယ်',
+`->withMiddleware(<span class="kw">function</span> (Middleware $middleware) {
+    $middleware->alias([
+        <span class="st">'api.key'</span> => \\App\\Http\\Middleware\\EnsureApiKey::<span class="kw">class</span>,
+    ]);
+})
+
+<span class="cm">// ပြီးရင် route မှာ</span>
+Route::middleware([<span class="st">'api.key'</span>, <span class="st">'throttle:60,1'</span>])
+    ->post(<span class="st">'/partner/sync'</span>, SyncController::<span class="kw">class</span>);`]
+];
+$('codes').innerHTML=codes.map((c,i)=>`<div class="card"><h3><span>${c[0]}</span><button class="copy" type="button" data-i="${i}">Copy</button></h3><pre><code>${c[1]}</code></pre></div>`).join('');
+$('codes').addEventListener('click',async e=>{
+ const b=e.target.closest('.copy');if(!b)return;
+ const t=b.closest('.card').querySelector('code').textContent;
+ try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch{b.textContent='Copy မရပါ'}
+ setTimeout(()=>b.textContent='Copy',1500);
+});
+
+// ---- isometric scene ----
+const S=3.6,OX=500,OY=104,C=.866;
+const P=(x,y,z=0)=>[OX+(x-y)*C*S,OY+(x+y)*.5*S-z*S];
+const pts=a=>a.map(q=>P(...q).map(n=>n.toFixed(1)).join(',')).join(' ');
+const poly=(a,f,x='')=>`<polygon points="${pts(a)}" fill="${f}" stroke="var(--edge)" stroke-width="1.3" stroke-linejoin="round" ${x}/>`;
+const flat=(a,f)=>`<polygon points="${pts(a)}" fill="${f}"/>`;
+function box(x1,y1,x2,y2,h){
+ return poly([[x1,y2,0],[x2,y2,0],[x2,y2,h],[x1,y2,h]],'var(--lf)')+poly([[x2,y1,0],[x2,y2,0],[x2,y2,h],[x2,y1,h]],'var(--rf)')+poly([[x1,y1,h],[x2,y1,h],[x2,y2,h],[x1,y2,h]],'var(--top)');
+}
+function winF(x1,x2,y,z1,z2,n,skip=[]){let s='';for(let i=0;i<n;i++){if(skip.includes(i))continue;const w=x1+(i+.5)*(x2-x1)/n;s+=flat([[w-1.4,y,z1],[w+1.4,y,z1],[w+1.4,y,z2],[w-1.4,y,z2]],'var(--win)')}return s}
+function winR(x,y1,y2,z1,z2,n){let s='';for(let i=0;i<n;i++){const w=y1+(i+.5)*(y2-y1)/n;s+=flat([[x,w-1.4,z1],[x,w+1.4,z1],[x,w+1.4,z2],[x,w-1.4,z2]],'var(--win)')}return s}
+function house(x1,y1,x2,y2,h,r,extra=''){
+ const m=(y1+y2)/2;
+ return poly([[x1,y1,h],[x2,y1,h],[x2,m,h+r],[x1,m,h+r]],'var(--rf)')
+ +poly([[x1,y2,0],[x2,y2,0],[x2,y2,h],[x1,y2,h]],'var(--lf)')
+ +poly([[x2,y1,0],[x2,y2,0],[x2,y2,h],[x2,y1,h]],'var(--rf)')
+ +poly([[x2,y1,h],[x2,y2,h],[x2,m,h+r]],'var(--rf)')
+ +extra
+ +poly([[x1,y2,h],[x2,y2,h],[x2,m,h+r],[x1,m,h+r]],'var(--top)');
+}
+const tree=(x,y)=>{const [X,Y]=P(x,y);return `<ellipse cx="${X.toFixed(1)}" cy="${(Y-10).toFixed(1)}" rx="5" ry="11" fill="var(--grn)"/>`};
+const glow=(x,y,rx,ry,id='gl')=>{const [X,Y]=P(x,y);return `<ellipse cx="${X}" cy="${Y}" rx="${rx}" ry="${ry}" fill="url(#${id})"/>`};
+const cam=(x,y,z,flip,led)=>{const [X,Y]=P(x,y,z);return `<g transform="translate(${X.toFixed(1)} ${Y.toFixed(1)}) scale(${flip?-1:1} 1)"><rect x="-14" y="-6" width="18" height="11" rx="3" fill="var(--grn)" stroke="var(--edge)" stroke-width="1.2"/><rect x="-18" y="-4" width="5" height="7" rx="1" fill="var(--edge)"/><path d="M4 0h5v10" stroke="var(--edge)" stroke-width="2.4" fill="none"/>${led?'<circle class="led" cx="-8" cy="-1" r="2.2" fill="#ff3b3b"/>':''}</g>`};
+
+let w='';
+w+=glow(0,100,95,55)+glow(0,0,95,50)+glow(100,0,95,55)+glow(100,100,95,55);
+w+=poly([[0,0,0],[100,0,0],[100,100,0],[0,100,0]],'var(--yard)');
+w+=flat([[31,100,0],[43,100,0],[44,66,0],[36,66,0]],'var(--drive)');
+w+=box(0,0,100,2.5,7)+box(0,0,2.5,100,7);
+w+=poly([[63,8,0],[90,8,0],[90,28,0],[63,28,0]],'var(--drive)')+poly([[65,10,0],[88,10,0],[88,26,0],[65,26,0]],'var(--pool)');
+w+=tree(12,22)+tree(30,26)+tree(56,30);
+w+=house(6,44,22,64,13,6,flat([[9,64,0],[19,64,0],[19,64,9],[9,64,9]],'var(--rf)'));
+w+=house(22,36,58,66,20,11,
+  winF(22,58,66,12,17,6)+winF(22,58,66,3,8,6,[2,3])
+ +flat([[38,66,0],[43,66,0],[43,66,9],[38,66,9]],'var(--edge)')
+ +winR(58,36,66,12,17,4)+winR(58,36,66,3,8,4));
+w+=house(72,40,90,58,13,7,winF(72,90,58,4,9,3)+winR(90,40,58,4,9,2));
+w+=tree(66,62)+tree(50,74)+tree(90,72)+tree(20,80);
+w+=box(97.5,0,100,100,7)+box(0,97.5,28,100,7)+box(46,97.5,100,100,7);
+w+=glow(29.5,98.5,22,14,'gg')+glow(44.5,98.5,22,14,'gg');
+let bars='';for(let x=31.2;x<43;x+=1.3)bars+=`<line x1="${P(x,99,0)[0].toFixed(1)}" y1="${P(x,99,0)[1].toFixed(1)}" x2="${P(x,99,8.5)[0].toFixed(1)}" y2="${P(x,99,8.5)[1].toFixed(1)}"/>`;
+w+=`<g id="leaf" class="leaf" stroke="var(--edge)" stroke-width="1.6">${bars}<polyline fill="none" points="${pts([[31,99,8.5],[43,99,8.5]])}"/></g>`;
+w+=box(28,97,31,100,11)+box(43,97,46,100,11);
+w+=cam(0,0,9,true)+cam(0,100,9,false)+cam(100,0,9,true)+cam(100,100,9,false)+cam(44.5,98.5,13,true,true);
+$('world').innerHTML=w;
+
+// callouts: icon, circle, label lines, then leader points to a spot in the scene
+const icons={
+ key:'<circle cx="-6" cy="0" r="6"/><path d="M0 0h13M9 0v5M13 0v4"/>',
+ cam:'<rect x="-11" y="-6" width="15" height="11" rx="2"/><path d="M4 -1l8-4v11l-8-4"/>',
+ home:'<path d="M-11 1l11-10l11 10M-8 -1v11h16v-11"/>',
+ shield:'<path d="M0 -12l10 4v6c0 7-5 11-10 13c-5-2-10-6-10-13v-6z"/>',
+ lock:'<rect x="-8" y="-2" width="16" height="12" rx="2"/><path d="M-5 -2v-4a5 5 0 0 1 10 0v4"/>'
+};
+const co=[
+ {i:'key',c:[64,420],t:[28,480,'start'],l:['① Smart gate = auth:sanctum',{x:'Key / token မပါရင် 401'}],to:[[150,420],P(28,100,11)]},
+ {i:'cam',c:[300,525],t:[342,516,'start'],l:['② CCTV = throttle',{id:'ro1',x:''},{id:'ro2',x:''}],to:[[300,430],P(44.5,98.5,13)]},
+ {i:'home',c:[80,170],t:[122,162,'start'],l:['③ အိမ်ထဲ = Controller',{x:'ဒီရောက်မှ 200 ပြန်ရ'}],to:[[80,236],P(40.5,66,6)]},
+ {i:'shield',c:[712,64],t:[752,56,'start'],l:['Global middleware',{x:'Request တိုင်း (CORS, TrimStrings)'}],to:[P(0,0,9)]},
+ {i:'shield',c:[712,64],t:null,l:[],to:[[712,150],P(100,0,9)]},
+ {i:'lock',c:[870,410],t:[870,462,'middle'],l:['အခန်းသော့ = can: / Policy',{x:'ဝင်ခွင့်မရှိ 403'}],to:[[790,410],P(90,49,8)]}
+];
+$('callouts').innerHTML=co.map(o=>{
+ const line=[o.c,...o.to].map(p=>p.map(n=>(+n).toFixed(1)).join(',')).join(' ');
+ const end=o.to[o.to.length-1];
+ const txt=o.t?`<text class="ct" x="${o.t[0]}" y="${o.t[1]}" text-anchor="${o.t[2]}">${o.l.map((s,k)=>typeof s==='string'
+   ?`<tspan x="${o.t[0]}" dy="${k?22:0}" font-size="17" font-weight="700" fill="var(--ink)">${s}</tspan>`
+   :`<tspan x="${o.t[0]}" dy="22" font-size="14.5" fill="var(--mute)"${s.id?` id="${s.id}" font-family="JetBrains Mono,monospace"`:''}>${s.x}</tspan>`).join('')}</text>`:'';
+ return `<polyline points="${line}" fill="none" stroke="var(--cline)" stroke-width="1.6"/><circle cx="${end[0].toFixed(1)}" cy="${end[1].toFixed(1)}" r="3.5" fill="var(--grn)"/>
+ <circle cx="${o.c[0]}" cy="${o.c[1]}" r="30" fill="var(--bg)" stroke="var(--grn)" stroke-width="3"/><circle cx="${o.c[0]}" cy="${o.c[1]}" r="23" fill="none" stroke="var(--grn)" stroke-opacity=".3" stroke-width="2"/>
+ <g transform="translate(${o.c[0]} ${o.c[1]})" fill="none" stroke="var(--grn)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${icons[o.i]}</g>${txt}`;
+}).join('');
+
+// ---- simulation ----
+const LIMIT=5,WIN=10000;
+const hits={user:[],bot:[]};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sleep=ms=>new Promise(r=>setTimeout(r,reduce?ms*.15:ms));
+const W=$('walkers'),leaf=$('leaf'),log=$('log');
+const START=[38,142],GATE=[37.5,106],CAM=[37.5,94],MID=[40,80],DOOR=[40.5,68];
+let inside=0,botN=0;
+
+function count(k){const now=Date.now();hits[k]=hits[k].filter(t=>now-t<WIN);return hits[k]}
+function readout(){
+ const m=[];
+ for(const [id,k] of [['ro1','user'],['ro2','bot']]){
+  const h=count(k),left=h.length?Math.ceil((WIN-(Date.now()-h[0]))/1000):0;
+  const s=`${k.padEnd(4,' ')} ${h.length}/${LIMIT}${h.length>=LIMIT?'  wait '+left+'s':''}`;
+  $(id).textContent=s;m.push(s);
+ }
+ $('meter').textContent='CCTV counter · '+m.join(' · ');
+}
+const roTimer=setInterval(readout,300);
+
+function addLog(code,who,msg){
+ const li=document.createElement('li');
+ li.innerHTML=`<b class="c${code}">${code}</b><span><strong>${esc(who)}</strong> — ${esc(msg)}</span>`;
+ log.prepend(li);
+}
+
+function figure(kind){
+ const col=kind==='bot'?'#4a5873':kind==='owner'?'#7a3cc2':'#1f6fd1';
+ const head=kind==='bot'
+  ?`<rect x="-7" y="-38" width="14" height="12" rx="3" fill="${col}"/><line x1="0" y1="-38" x2="0" y2="-43" stroke="${col}" stroke-width="2"/><circle cx="0" cy="-44" r="2" fill="#ff3b3b"/><rect x="-4" y="-34" width="3" height="3" fill="#9ff"/><rect x="1" y="-34" width="3" height="3" fill="#9ff"/>`
+  :`<circle cx="0" cy="-31" r="6.5" fill="#f0c49a"/><path d="M-6.5 -32a6.5 6.5 0 0 1 13 0z" fill="#2a1a10"/>`;
+ const key=kind==='owner'?'':`<g transform="translate(10 -14)" stroke="#ffc928" stroke-width="2" fill="none"><circle r="3"/><path d="M3 0h7v3"/></g>`;
+ return `<ellipse cx="0" cy="0" rx="9" ry="3.5" fill="#000" opacity=".15"/>${head}<rect x="-7.5" y="-24" width="15" height="17" rx="5" fill="${col}"/><rect x="-6" y="-8" width="4.5" height="8" fill="#2b3540"/><rect x="1.5" y="-8" width="4.5" height="8" fill="#2b3540"/>${key}
+ <g class="badge"><rect x="-26" y="-74" width="52" height="24" rx="7" class="bg"/><text x="0" y="-56.5" text-anchor="middle" font-size="16" font-weight="800" fill="#fff" font-family="JetBrains Mono,monospace"></text></g>`;
+}
+function place(g,p){g._p=p;const [X,Y]=P(p[0],p[1]);g.setAttribute('transform',`translate(${X.toFixed(1)} ${Y.toFixed(1)})`)}
+function walk(g,route,ms){return new Promise(res=>{
+ const seg=[g._p,...route],L=[];let tot=0;
+ for(let i=1;i<seg.length;i++){const d=Math.hypot(seg[i][0]-seg[i-1][0],seg[i][1]-seg[i-1][1]);L.push(d);tot+=d}
+ if(reduce||!tot){place(g,route[route.length-1]);setTimeout(res,30);return}
+ const t0=performance.now();
+ const step=now=>{
+  const t=Math.min(1,(now-t0)/ms);let k=t*tot,i=0;
+  while(i<L.length-1&&k>L[i]){k-=L[i];i++}
+  const f=L[i]?Math.min(1,k/L[i]):1,a=seg[i],b=seg[i+1];
+  place(g,[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]);
+  if(t<1)requestAnimationFrame(step);else res();
+ };
+ requestAnimationFrame(step);
+})}
+function badge(g,code){
+ const c={200:'#13874f',401:'#d1332b',429:'#c77700'}[code];
+ g.querySelector('.bg').setAttribute('fill',c);
+ g.querySelector('.badge text').textContent=code;
+ g.classList.add('show');
+}
+function gate(d){inside=Math.max(0,inside+d);leaf.classList.toggle('open',inside>0)}
+async function leave(g){g.style.opacity=0;await sleep(450);g.remove()}
+
+async function visit(kind,who){
+ const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+ g.setAttribute('class','walker');g.innerHTML=figure(kind);
+ place(g,START);W.appendChild(g);
+ await walk(g,[GATE],1100);
+ // ① key check
+ if(kind==='owner'){
+  badge(g,401);addLog(401,who,'Key / token မပါဘူး။ "ပိုင်ရှင်ပါ" ဆိုတဲ့ စကားကို middleware က မယုံ — တံခါးမှာတင် ပြန်လွှတ်တယ်');
+  await sleep(700);await walk(g,[START],900);return leave(g);
+ }
+ gate(1);await sleep(300);
+ await walk(g,[CAM],450);
+ // ② rate limit
+ const k=kind==='bot'?'bot':'user',h=count(k);
+ if(h.length>=LIMIT){
+  const wait=Math.ceil((WIN-(Date.now()-h[0]))/1000);
+  badge(g,429);addLog(429,who,`Key မှန်ပေမဲ့ 10 စက္ကန့်အတွင်း ${LIMIT} ကြိမ် ပြည့်ပြီ။ Retry-After: ${wait}s`);
+  readout();await sleep(500);gate(-1);await walk(g,[GATE,START],1000);return leave(g);
+ }
+ h.push(Date.now());readout();
+ await walk(g,[MID,DOOR],900);gate(-1);
+ badge(g,200);addLog(200,who,`Key မှန်၊ limit ကျန် ${LIMIT-h.length}။ Controller ထဲ ရောက်ပြီ`);
+ await sleep(600);return leave(g);
+}
+
+$('bUser').onclick=()=>visit('user','User');
+$('bOwner').onclick=()=>visit('owner','ပိုင်ရှင် (key မပါ)');
+$('bBot').onclick=async()=>{for(let i=0;i<10;i++){visit('bot','Bot #'+(++botN));await sleep(260)}};
+$('bReset').onclick=()=>{hits.user=[];hits.bot=[];botN=0;inside=0;leaf.classList.remove('open');W.innerHTML='';log.innerHTML='';readout()};
+
+hits.user.push(Date.now());
+readout();
+addLog(200,'User','Key မှန်၊ limit ကျန် 4။ Controller ထဲ ရောက်ပြီ');
+addLog(401,'ပိုင်ရှင် (key မပါ)','Key / token မပါဘူး။ "ပိုင်ရှင်ပါ" ဆိုတဲ့ စကားကို middleware က မယုံ — တံခါးမှာတင် ပြန်လွှတ်တယ်');
+}
+</script>
+</body>
+</html>
